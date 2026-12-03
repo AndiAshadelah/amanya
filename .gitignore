@@ -2,3 +2,4 @@ includes/config.php
 includes/email_config.php
 includes/surat.log
 includes/surat.gagal
+amanya.sql
