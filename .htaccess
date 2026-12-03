@@ -1,0 +1,5 @@
+# Sembunyikan berkas yang bukan halaman web (Apache 2.4 / XAMPP).
+<FilesMatch "\.(sql|md)$">
+  Require all denied
+</FilesMatch>
+Options -Indexes

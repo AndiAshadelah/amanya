@@ -1,0 +1,100 @@
+/* ============================================================
+   AmanYa - TEMA 2: "Berwarna"
+   Dimuat hanya jika pengunjung memilih "Tampilan berwarna" (cookie amanya_tema=warna).
+   Tema ini TIDAK dibatasi palet 4 warna dan tidak dirancang untuk buta warna: warnanya dipakai untuk
+   suasana, bukan satu-satunya pembeda. Teks tetap dijaga kontrasnya (target WCAG AA).
+   Tema pertama (ramah buta warna) ada di style.css dan tetap menjadi bawaan.
+   ============================================================ */
+
+html[data-tema="warna"] {
+  --biru:  #4338CA;   /* indigo: judul, tombol, tautan (putih di atasnya 7,6:1) */
+  --emas:  #B45309;   /* amber tua: aksen teks (5,0:1 di putih) */
+  --ungu:  #2B2A44;   /* teks utama (14:1 di putih) */
+  --garis: #DADDEC;
+  --latar: #F4F5FB;
+  --biru-muda:  #EDEFFF;
+  --teal:       #0F766E;
+  --teal-muda:  #DDF5F0;
+  --emas-muda:  #FFF1D6;
+  --koral:      #C2410C;
+  --koral-muda: #FFE8DF;
+  --lila:       #6B21A8;
+  --lila-muda:  #F3E8FF;
+  --serif: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --lengkung: 20px;
+  --bayang: 0 8px 24px rgba(43, 42, 68, .09);
+}
+
+html[data-tema="warna"] body { background: var(--latar); }
+html[data-tema="warna"] h1, html[data-tema="warna"] h2, html[data-tema="warna"] h3 { font-weight: 800; letter-spacing: -.01em; }
+
+/* Header dan footer */
+html[data-tema="warna"] .kepala { background: #fff; border-bottom: 0; box-shadow: 0 2px 16px rgba(43, 42, 68, .08); }
+html[data-tema="warna"] .menu-tautan { border-color: transparent; text-decoration-thickness: 1px; }
+html[data-tema="warna"] .menu-tautan:hover { background: var(--biru-muda); border-color: transparent; }
+html[data-tema="warna"] .menu-tautan[aria-current="page"] { background: var(--biru); color: #fff; border-color: var(--biru); }
+html[data-tema="warna"] .menu-tautan[aria-current="page"] .ik { color: #fff; }
+html[data-tema="warna"] .logo small { border-color: transparent; background: var(--emas-muda); }
+html[data-tema="warna"] .kaki { background: var(--ungu); color: #fff; border-top: 0; margin-top: 56px; }
+html[data-tema="warna"] .kaki a, html[data-tema="warna"] .kaki .logo { color: #fff; }
+html[data-tema="warna"] .kaki .logo b, html[data-tema="warna"] .kaki-lokasi .ik { color: #FBBF24; }
+html[data-tema="warna"] .kaki-bawah { border-top-color: rgba(255, 255, 255, .28); }
+html[data-tema="warna"] .kaki .btn-suara { background: #fff; color: var(--biru); border-color: #fff; }
+html[data-tema="warna"] .kaki .btn-suara[aria-pressed="true"] { background: #FBBF24; color: var(--ungu); border-color: #FBBF24; }
+
+/* Tombol */
+html[data-tema="warna"] .tombol { box-shadow: 0 4px 12px rgba(67, 56, 202, .28); }
+html[data-tema="warna"] .tombol:hover { background: #3730A3; border-color: #3730A3; }
+html[data-tema="warna"] .tombol.putih, html[data-tema="warna"] .tombol.biru, html[data-tema="warna"] .tombol.polos { box-shadow: none; background: #fff; }
+html[data-tema="warna"] .tombol.putih:hover, html[data-tema="warna"] .tombol.biru:hover { background: var(--biru-muda); border-color: var(--biru); color: var(--biru); }
+html[data-tema="warna"] .tombol.polos { border-color: var(--garis); }
+html[data-tema="warna"] .tombol.polos:hover { background: var(--biru-muda); border-color: var(--biru); }
+html[data-tema="warna"] .tombol.putih.suka-btn[aria-pressed="true"] { background: var(--biru); color: #fff; }
+
+/* Kartu */
+html[data-tema="warna"] .kartu { border: 1px solid var(--garis); box-shadow: var(--bayang); }
+html[data-tema="warna"] .kartu.pita-biru { background: var(--biru-muda); border-top: 1px solid var(--garis); }
+html[data-tema="warna"] .kartu.pita-emas { background: var(--emas-muda); border-top: 1px solid var(--garis); }
+html[data-tema="warna"] .dua-blok .kartu .tombol.putih { background: #fff; }
+
+/* Beranda */
+html[data-tema="warna"] .hero { background: linear-gradient(135deg, #E4E7FF 0%, #FFF1D6 100%); border: 0; box-shadow: var(--bayang); }
+html[data-tema="warna"] .hero h1 span { color: var(--koral); }
+html[data-tema="warna"] .hero-gambar .kosong { background: rgba(255, 255, 255, .55); }
+html[data-tema="warna"] .kicker { color: var(--biru); }
+html[data-tema="warna"] .bulatan .lingkar { border: 0; box-shadow: var(--bayang); transition: transform .15s ease; }
+html[data-tema="warna"] .bulatan a:hover .lingkar { transform: scale(1.06); }
+html[data-tema="warna"] .bulatan li:nth-child(5n+1) .lingkar { background: var(--biru-muda);  color: var(--biru); }
+html[data-tema="warna"] .bulatan li:nth-child(5n+2) .lingkar { background: var(--teal-muda);  color: var(--teal); }
+html[data-tema="warna"] .bulatan li:nth-child(5n+3) .lingkar { background: var(--emas-muda);  color: var(--emas); }
+html[data-tema="warna"] .bulatan li:nth-child(5n+4) .lingkar { background: var(--koral-muda); color: var(--koral); }
+html[data-tema="warna"] .bulatan li:nth-child(5n)   .lingkar { background: var(--lila-muda);  color: var(--lila); }
+
+/* Lencana, status, jenis tempat */
+html[data-tema="warna"] .lencana { background: var(--biru-muda); border-color: transparent; }
+html[data-tema="warna"] .status { background: var(--biru-muda); border-color: transparent; }
+html[data-tema="warna"] .meta .ik, html[data-tema="warna"] .tempat-kartu .alamat .ik, html[data-tema="warna"] .tempat-kartu .jarak .ik { color: var(--koral); }
+
+/* Gambar kosong, formulir, tabel, pesan */
+html[data-tema="warna"] .kosong { background: var(--biru-muda); border-color: var(--biru); }
+html[data-tema="warna"] input[type=text], html[data-tema="warna"] input[type=email], html[data-tema="warna"] input[type=password],
+html[data-tema="warna"] input[type=date], html[data-tema="warna"] select, html[data-tema="warna"] textarea { border-color: #B9BED6; background: #fff; }
+html[data-tema="warna"] fieldset { border-color: var(--garis); background: #fff; }
+html[data-tema="warna"] .tabel-bungkus { border-color: var(--garis); box-shadow: var(--bayang); }
+html[data-tema="warna"] th { background: var(--biru-muda); border-bottom: 2px solid var(--garis); }
+html[data-tema="warna"] td { border-bottom-color: var(--garis); }
+html[data-tema="warna"] .pesan { background: var(--biru-muda); border-color: transparent; border-left: 6px solid var(--biru); }
+html[data-tema="warna"] .pesan[role="alert"] { background: var(--emas-muda); border-left-color: var(--emas); }
+html[data-tema="warna"] .pesan[role="alert"] .ik { color: var(--emas); }
+
+/* Tombol laporan, suara, geser */
+html[data-tema="warna"] .tombol-lapor { background: var(--koral); border-color: var(--koral); box-shadow: 0 6px 16px rgba(194, 65, 12, .35); }
+html[data-tema="warna"] .tombol-lapor:hover { background: #9A3412; border-color: #9A3412; }
+html[data-tema="warna"] .btn-suara { background: var(--biru-muda); border-color: transparent; }
+html[data-tema="warna"] .btn-suara:hover { background: #fff; border-color: var(--biru); color: var(--biru); }
+html[data-tema="warna"] .btn-suara[aria-pressed="true"] { background: var(--biru); color: #fff; }
+html[data-tema="warna"] .bulat { border-color: var(--garis); background: #fff; box-shadow: var(--bayang); }
+html[data-tema="warna"] .bulat:hover { border-color: var(--biru); }
+html[data-tema="warna"] .bar-suara { border-color: var(--biru); box-shadow: var(--bayang); }
+html[data-tema="warna"] dialog { border: 0; box-shadow: 0 24px 60px rgba(43, 42, 68, .35); }
+html[data-tema="warna"] dialog::backdrop { background: rgba(43, 42, 68, .55); }
