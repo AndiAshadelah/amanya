@@ -63,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $pdo->commit();
 
-    // Email konfirmasi (gagal kirim tidak membatalkan laporan)
+    // Email konfirmasi ke pelapor dan pemberitahuan ke admin (gagal kirim tidak membatalkan laporan)
     $namaJenis = [];
     foreach ($t['opsi'] as $o) {
         if (in_array((int) $o['id'], $dipilih, true)) {
@@ -71,6 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
     $terkirim = surat_laporan_terkirim($user, $t['nama'], $namaJenis, (bool) $lain, $alasan);
+    surat_laporan_baru_admin($user, $t['nama'], $namaJenis, (bool) $lain, $alasan);   // beri tahu admin
 
     pesan('Terima kasih, laporan Anda sudah terkirim dan akan diperiksa admin.' . ($terkirim ? ' Konfirmasi sudah dikirim ke email Anda.' : ''));
     arahkan('tempat.php#tempat-' . $tid);

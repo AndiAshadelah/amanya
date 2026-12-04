@@ -209,7 +209,7 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`id`, `nama_lengkap`, `email`, `password`, `role`, `created_at`) VALUES
-(1, 'Trixie Versi Admin', 'trixiechinara588@gmail.com', 'Trixie255', 'admin', '2026-11-27 04:36:05');
+(1, 'Trixie Versi Admin', 'trixiechinara588@gmail.com', '$2y$10$WsQY69pTVAFR8PzUlcTLquVLTqagSAVbiZz1zqR4qlXPjpzXfUVgK', 'admin', '2026-11-27 04:36:05');
 
 --
 -- Indexes for dumped tables

@@ -4,15 +4,21 @@ declare(strict_types=1);
 /* ============================================================
  * PENGATURAN - ubah bagian ini sesuai komputer Anda
  * ============================================================ */
-define('DB_HOST', 'localhost');
-define('DB_NAME', 'amanya');
-define('DB_USER', 'root');   // bawaan XAMPP
-define('DB_PASS', '');       // bawaan XAMPP: kosong
+define('DB_HOST', (getenv('MYSQLHOST') ?: 'localhost') . ';port=' . (getenv('MYSQLPORT') ?: '3306'));
+define('DB_NAME', getenv('MYSQLDATABASE') ?: 'amanya');
+define('DB_USER', getenv('MYSQLUSER') ?: 'root');
+define('DB_PASS', getenv('MYSQLPASSWORD') ?: '');
 
 define('NAMA_SITUS', 'AmanYa');
 
 
 define('LOGO_SITUS', 'assets/img/logoamanya.png');
+
+/* HTTPS aktif? Di balik proxy hosting (Railway, Cloudflare, dll.) PHP tidak melihat HTTPS langsung,
+ * melainkan lewat header X-Forwarded-Proto. Dipakai untuk cookie "secure" dan tautan di email. */
+define('HTTPS_AKTIF',
+    (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off')
+    || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https');
 
 /* ============================================================
  * Di bawah ini tidak perlu diubah
@@ -39,7 +45,7 @@ if (PHP_SAPI !== 'cli') {
             'path'     => BASE_URL === '' ? '/' : BASE_URL,
             'httponly' => true,
             'samesite' => 'Lax',
-            'secure'   => !empty($_SERVER['HTTPS']),
+            'secure'   => HTTPS_AKTIF,
         ]);
         session_start();
     }

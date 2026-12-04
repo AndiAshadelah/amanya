@@ -23,13 +23,15 @@ if ($baris && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $sandi2 = (string) ($_POST['password2'] ?? '');
     if (strlen($sandi) < 8) {
         $galat[] = 'Kata sandi minimal 8 karakter.';
+    } elseif (strlen($sandi) > SANDI_MAKS_BYTE) {
+        $galat[] = 'Kata sandi terlalu panjang (maksimal ' . SANDI_MAKS_BYTE . ' karakter).';
     }
     if ($sandi !== $sandi2) {
         $galat[] = 'Konfirmasi kata sandi tidak sama.';
     }
     if (!$galat) {
         $pdo->beginTransaction();
-        $pdo->prepare('UPDATE users SET password = ? WHERE id = ?')->execute([$sandi, $baris['user_id']]);   // disimpan apa adanya (tanpa hash)
+        $pdo->prepare('UPDATE users SET password = ? WHERE id = ?')->execute([sandi_hash($sandi), $baris['user_id']]);   // yang disimpan hanya hash
         $pdo->prepare('UPDATE reset_password SET dipakai = 1 WHERE user_id = ?')->execute([$baris['user_id']]);   // semua tautan akun ini hangus
         $pdo->commit();
         surat_sandi_diubah($baris);

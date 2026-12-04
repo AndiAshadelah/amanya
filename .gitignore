@@ -1,0 +1,6 @@
+# Jangan ikutkan rahasia dan berkas buatan server ke Git
+includes/email_config.local.php
+includes/surat.log
+includes/surat.gagal
+.env
+*.log

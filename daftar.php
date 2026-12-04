@@ -24,6 +24,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     if (strlen($sandi) < 8) {
         $galat[] = 'Kata sandi minimal 8 karakter.';
+    } elseif (strlen($sandi) > SANDI_MAKS_BYTE) {
+        $galat[] = 'Kata sandi terlalu panjang (maksimal ' . SANDI_MAKS_BYTE . ' karakter).';
     }
     if ($sandi !== $sandi2) {
         $galat[] = 'Konfirmasi kata sandi tidak sama.';
@@ -38,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             // Pendaftaran publik SELALU berperan "user". Admin tidak bisa dibuat dari sini.
             $pdo->prepare("INSERT INTO users (nama_lengkap, email, password, role) VALUES (?, ?, ?, 'user')")
-                ->execute([$isi['nama'], $isi['email'], $sandi]);   // disimpan apa adanya (tanpa hash)
+                ->execute([$isi['nama'], $isi['email'], sandi_hash($sandi)]);   // yang disimpan hanya hash, bukan kata sandinya
             session_regenerate_id(true);
             $_SESSION['uid'] = (int) $pdo->lastInsertId();
             // Email info akun (tanpa kata sandi). Gagal kirim tidak menghalangi pendaftaran.

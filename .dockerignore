@@ -1,0 +1,9 @@
+.git
+.gitignore
+*.md
+*.sql
+orig_copy
+includes/surat.log
+includes/surat.gagal
+includes/email_config.local.php
+.env

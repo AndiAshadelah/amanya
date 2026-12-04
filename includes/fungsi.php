@@ -68,6 +68,26 @@ function csrf_cek(): void
     }
 }
 
+/* ---------- Kata sandi (disimpan sebagai hash bcrypt) ---------- */
+const SANDI_MAKS_BYTE = 72;   // batas bcrypt: lebih dari 72 byte dipotong diam-diam, jadi ditolak saja
+
+function sandi_hash(string $sandi): string
+{
+    return password_hash($sandi, PASSWORD_DEFAULT);
+}
+
+/** Apakah nilai di database sudah berupa hash (bukan teks biasa dari versi lama)? */
+function sandi_sudah_hash(string $tersimpan): bool
+{
+    return (bool) preg_match('~^\$(2[aby]|argon2i|argon2id)\$~', $tersimpan);
+}
+
+/** Cocokkan sandi yang diketik dengan isi database. Akun lama (teks biasa) tetap bisa masuk, lalu di-hash otomatis oleh login.php. */
+function sandi_cocok(string $diketik, string $tersimpan): bool
+{
+    return sandi_sudah_hash($tersimpan) ? password_verify($diketik, $tersimpan) : hash_equals($tersimpan, $diketik);
+}
+
 /* ---------- Login dan peran ---------- */
 function pengguna(): ?array
 {

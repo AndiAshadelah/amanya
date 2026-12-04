@@ -7,7 +7,7 @@ if (isset(TEMA_DAFTAR[$pilih])) {
     setcookie('amanya_tema', $pilih, [
         'expires'  => time() + 60 * 60 * 24 * 365,
         'path'     => BASE_URL === '' ? '/' : BASE_URL,
-        'secure'   => !empty($_SERVER['HTTPS']),
+        'secure'   => HTTPS_AKTIF,
         'httponly' => true,
         'samesite' => 'Lax',
     ]);

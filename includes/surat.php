@@ -7,17 +7,18 @@ declare(strict_types=1);
 if (is_file(__DIR__ . '/email_config.php')) {
     require_once __DIR__ . '/email_config.php';
 }
-foreach (['MAIL_MODE' => 'mati', 'MAIL_DARI' => '', 'MAIL_NAMA' => 'AmanYa', 'SMTP_HOST' => '', 'SMTP_PORT' => 587,
-          'SMTP_ENKRIPSI' => 'tls', 'SMTP_USER' => '', 'SMTP_PASS' => '', 'MAIL_URL_SITUS' => ''] as $k => $v) {
+foreach (['MAIL_MODE' => 'mati', 'MAIL_DARI' => '', 'MAIL_NAMA' => 'AmanYa', 'MAIL_API_KEY' => '', 'MAIL_API_URL' => '', 'MAIL_ADMIN' => '',
+          'SMTP_HOST' => '', 'SMTP_PORT' => 587, 'SMTP_ENKRIPSI' => 'tls', 'SMTP_USER' => '', 'SMTP_PASS' => '', 'MAIL_URL_SITUS' => '',
+          'MAIL_NOTIF_MASUK' => false] as $k => $v) {
     if (!defined($k)) {
         define($k, $v);
     }
 }
 
-/** Apakah pengiriman email aktif? (mode 'log' dan 'smtp' dianggap aktif) */
+/** Apakah pengiriman email aktif? (mode selain 'mati' dianggap aktif) */
 function surat_aktif(): bool
 {
-    return in_array(MAIL_MODE, ['log', 'smtp'], true);
+    return in_array(MAIL_MODE, ['log', 'smtp', 'brevo', 'resend'], true);
 }
 
 /** Alamat dasar situs untuk tautan di email. */
@@ -30,7 +31,7 @@ function surat_alamat_situs(): string
     if (!preg_match('/^[A-Za-z0-9.\-]+(:\d{1,5})?$/', $host)) {
         $host = 'localhost';
     }
-    return (!empty($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . $host . BASE_URL;
+    return (HTTPS_AKTIF ? 'https' : 'http') . '://' . $host . BASE_URL;
 }
 
 /** Waktu sekarang dalam WITA (Makassar), untuk isi email. */
@@ -41,6 +42,9 @@ function surat_waktu(): string
 
 function surat_catat(string $teks): void
 {
+    if (str_starts_with($teks, 'GAGAL')) {
+        error_log('[AmanYa email] ' . $teks);   // juga ke log server (tab Logs di Railway), karena berkas surat.log tidak bisa dibuka di sana
+    }
     @file_put_contents(__DIR__ . '/surat.log', '[' . date('Y-m-d H:i:s') . '] ' . $teks . "\n", FILE_APPEND | LOCK_EX);
 }
 
@@ -61,6 +65,97 @@ function surat_html(string $judul, string $teks): string
          . '</div></body></html>';
 }
 
+/** POST JSON ke API email lewat HTTPS. Mengembalikan [kode HTTP, isi balasan]; kode 0 = gagal tersambung. */
+function surat_http_post(string $url, array $header, string $json): array
+{
+    $header[] = 'Content-Type: application/json';
+    $header[] = 'Accept: application/json';
+    if (function_exists('curl_init')) {
+        $c = curl_init($url);
+        curl_setopt_array($c, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $json, CURLOPT_HTTPHEADER => $header,
+            CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 8]);
+        $isi  = curl_exec($c);
+        $kode = (int) curl_getinfo($c, CURLINFO_RESPONSE_CODE);
+        $err  = curl_error($c);
+        curl_close($c);
+        return [$kode, $isi === false ? $err : (string) $isi];
+    }
+    $ctx  = stream_context_create(['http' => ['method' => 'POST', 'header' => implode("\r\n", $header), 'content' => $json,
+                                              'timeout' => 8, 'ignore_errors' => true]]);
+    $isi  = @file_get_contents($url, false, $ctx);
+    $kode = 0;
+    if (isset($http_response_header[0]) && preg_match('~\s(\d{3})\s~', $http_response_header[0], $m)) {
+        $kode = (int) $m[1];
+    }
+    return [$kode, $isi === false ? 'tidak bisa tersambung' : (string) $isi];
+}
+
+/** Kirim lewat API Brevo atau Resend. Mengembalikan null jika sukses, atau teks galat. */
+function surat_kirim_api(string $ke, string $nama, string $subjek, string $teks, string $html): ?string
+{
+    if (MAIL_API_KEY === '' || !filter_var(MAIL_DARI, FILTER_VALIDATE_EMAIL)) {
+        return 'KONFIGURASI: MAIL_API_KEY dan MAIL_DARI wajib diisi untuk mode ' . MAIL_MODE;
+    }
+    if (MAIL_MODE === 'brevo') {
+        [$kode, $isi] = surat_http_post(MAIL_API_URL !== '' ? MAIL_API_URL : 'https://api.brevo.com/v3/smtp/email', ['api-key: ' . MAIL_API_KEY], json_encode([
+            'sender'      => ['name' => MAIL_NAMA, 'email' => MAIL_DARI],
+            'to'          => [['email' => $ke, 'name' => $nama !== '' ? $nama : $ke]],
+            'subject'     => $subjek,
+            'htmlContent' => $html,
+            'textContent' => $teks,
+        ], JSON_UNESCAPED_UNICODE));
+    } else {
+        [$kode, $isi] = surat_http_post(MAIL_API_URL !== '' ? MAIL_API_URL : 'https://api.resend.com/emails', ['Authorization: Bearer ' . MAIL_API_KEY], json_encode([
+            'from'    => MAIL_NAMA . ' <' . MAIL_DARI . '>',
+            'to'      => [$ke],
+            'subject' => $subjek,
+            'html'    => $html,
+            'text'    => $teks,
+        ], JSON_UNESCAPED_UNICODE));
+    }
+    if ($kode >= 200 && $kode < 300) {
+        return null;
+    }
+    // 0 (tidak tersambung), 401/403 (kunci/pengirim salah), 429 dan 5xx: jangan terus mencoba. Sisanya (mis. 400 alamat penerima ditolak) hanya gagal untuk email ini.
+    $berhenti = $kode === 0 || $kode === 401 || $kode === 403 || $kode === 429 || $kode >= 500;
+    return ($berhenti ? 'BERHENTI ' : '') . 'API ' . MAIL_MODE . ' HTTP ' . $kode . ': ' . mb_substr($isi, 0, 300);
+}
+
+/** Kirim lewat SMTP memakai PHPMailer. Melempar pengecualian jika gagal. */
+function surat_kirim_smtp(string $ke, string $nama, string $subjek, string $teks, string $html): void
+{
+    require_once __DIR__ . '/phpmailer/Exception.php';
+    require_once __DIR__ . '/phpmailer/PHPMailer.php';
+    require_once __DIR__ . '/phpmailer/SMTP.php';
+
+    $m = new PHPMailer\PHPMailer\PHPMailer(true);
+    $m->CharSet = 'UTF-8';
+    $m->isSMTP();
+    $m->Host    = SMTP_HOST;
+    $m->Port    = (int) SMTP_PORT;
+    $m->Timeout = 6;
+    if (SMTP_USER !== '') {
+        $m->SMTPAuth = true;
+        $m->Username = SMTP_USER;
+        $m->Password = SMTP_PASS;
+    } else {
+        $m->SMTPAuth    = false;
+        $m->SMTPAutoTLS = false;
+    }
+    if (SMTP_ENKRIPSI === 'tls') {
+        $m->SMTPSecure = PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
+    } elseif (SMTP_ENKRIPSI === 'ssl') {
+        $m->SMTPSecure = PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_SMTPS;
+    }
+    $m->setFrom(MAIL_DARI, MAIL_NAMA);
+    $m->addAddress($ke, $nama);
+    $m->isHTML(true);
+    $m->Subject = $subjek;
+    $m->Body    = $html;
+    $m->AltBody = $teks;
+    $m->send();
+}
+
 /**
  * Kirim satu email. $teks = isi polos (paragraf dipisah baris kosong).
  * Mengembalikan true jika berhasil (atau tercatat di mode 'log'), false jika dimatikan/gagal.
@@ -78,43 +173,26 @@ function surat_kirim(string $ke, string $nama, string $subjek, string $teks): bo
         return true;
     }
 
-    // Pemutus sementara: jika SMTP baru saja gagal, jangan menahan halaman lagi selama 10 menit.
+    // Pemutus sementara: jika layanan email baru saja gagal, jangan menahan halaman lagi selama 10 menit.
     $tanda = __DIR__ . '/surat.gagal';
     if (is_file($tanda) && (time() - (int) @filemtime($tanda)) < 600) {
         return false;
     }
 
     try {
-        require_once __DIR__ . '/phpmailer/Exception.php';
-        require_once __DIR__ . '/phpmailer/PHPMailer.php';
-        require_once __DIR__ . '/phpmailer/SMTP.php';
-
-        $m = new PHPMailer\PHPMailer\PHPMailer(true);
-        $m->CharSet = 'UTF-8';
-        $m->isSMTP();
-        $m->Host    = SMTP_HOST;
-        $m->Port    = (int) SMTP_PORT;
-        $m->Timeout = 6;
-        if (SMTP_USER !== '') {
-            $m->SMTPAuth = true;
-            $m->Username = SMTP_USER;
-            $m->Password = SMTP_PASS;
+        $html = surat_html($subjek, $teks);
+        if (MAIL_MODE === 'smtp') {
+            surat_kirim_smtp($ke, $nama, $subjek, $teks, $html);
         } else {
-            $m->SMTPAuth    = false;
-            $m->SMTPAutoTLS = false;
+            $galat = surat_kirim_api($ke, $nama, $subjek, $teks, $html);
+            if ($galat !== null) {
+                if (str_starts_with($galat, 'BERHENTI ') || str_starts_with($galat, 'KONFIGURASI')) {
+                    @file_put_contents($tanda, (string) time());
+                }
+                surat_catat('GAGAL kirim ke ' . $ke . ': ' . $galat);
+                return false;
+            }
         }
-        if (SMTP_ENKRIPSI === 'tls') {
-            $m->SMTPSecure = PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
-        } elseif (SMTP_ENKRIPSI === 'ssl') {
-            $m->SMTPSecure = PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_SMTPS;
-        }
-        $m->setFrom(MAIL_DARI, MAIL_NAMA);
-        $m->addAddress($ke, $nama);
-        $m->isHTML(true);
-        $m->Subject = $subjek;
-        $m->Body    = surat_html($subjek, $teks);
-        $m->AltBody = $teks;
-        $m->send();
         @unlink($tanda);
         return true;
     } catch (Throwable $e) {
@@ -122,6 +200,24 @@ function surat_kirim(string $ke, string $nama, string $subjek, string $teks): bo
         surat_catat('GAGAL kirim ke ' . $ke . ': ' . $e->getMessage());   // tanpa kata sandi SMTP
         return false;
     }
+}
+
+/** Daftar penerima email untuk admin: MAIL_ADMIN (pisah koma) jika diisi, kalau tidak semua akun ber-role admin. Maksimal 5. */
+function surat_penerima_admin(): array
+{
+    $hasil = [];
+    foreach (explode(',', MAIL_ADMIN) as $a) {
+        $a = strtolower(trim($a));
+        if (filter_var($a, FILTER_VALIDATE_EMAIL)) {
+            $hasil[$a] = 'Admin AmanYa';
+        }
+    }
+    if (!$hasil) {
+        foreach (db()->query("SELECT nama_lengkap, email FROM users WHERE role = 'admin' ORDER BY id LIMIT 5")->fetchAll() as $r) {
+            $hasil[strtolower($r['email'])] = $r['nama_lengkap'];
+        }
+    }
+    return array_slice($hasil, 0, 5, true);
 }
 
 /* ---------- Isi email ---------- */
@@ -195,4 +291,30 @@ function surat_sandi_diubah(array $u): bool
     return surat_kirim($u['email'], $u['nama_lengkap'], 'Kata sandi AmanYa Anda sudah diganti',
         "Halo {$u['nama_lengkap']},\n\nKata sandi akun AmanYa Anda baru saja diganti pada " . surat_waktu()
         . ".\n\nJika ini bukan Anda, segera atur ulang lewat menu \"Lupa kata sandi\": " . surat_alamat_situs() . '/lupa.php');
+}
+
+/** Ke admin: ada laporan baru dari pengguna. Gagal kirim tidak boleh membatalkan laporan. */
+function surat_laporan_baru_admin(array $pelapor, string $tempat, array $jenis, bool $lain, string $alasan): bool
+{
+    if (!surat_aktif()) {
+        return false;
+    }
+    try {
+        $daftar = $jenis;
+        if ($lain) {
+            $daftar[] = 'Yang lain';
+        }
+        $ok = false;
+        foreach (surat_penerima_admin() as $email => $nama) {
+            $ok = surat_kirim($email, $nama, 'Laporan baru masuk di AmanYa: ' . $tempat,
+                "Halo $nama,\n\nAda laporan baru dari pengguna.\nTempat: $tempat\nPelapor: {$pelapor['nama_lengkap']} ({$pelapor['email']})\n"
+                . 'Dilaporkan tidak cocok untuk: ' . implode(', ', $daftar)
+                . ($alasan !== '' ? "\nAlasan: $alasan" : '') . "\nWaktu: " . surat_waktu()
+                . "\n\nBuka halaman laporan untuk menerima atau menolaknya: " . surat_alamat_situs() . '/admin/laporan.php') || $ok;
+        }
+        return $ok;
+    } catch (Throwable $e) {
+        surat_catat('GAGAL menyiapkan email admin: ' . $e->getMessage());
+        return false;
+    }
 }

@@ -28,7 +28,7 @@ CREATE TABLE users (
   id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   nama_lengkap  VARCHAR(100) NOT NULL,
   email         VARCHAR(150) NOT NULL UNIQUE,
-  password      VARCHAR(255) NOT NULL,   -- disimpan apa adanya sesuai permintaan (tanpa hash)
+  password      VARCHAR(255) NOT NULL,   -- hash bcrypt (password_hash). Akun lama berisi teks biasa otomatis di-hash saat masuk
   role          ENUM('user','admin') NOT NULL DEFAULT 'user',
   terakhir_email_login DATETIME NULL,    -- membatasi email pemberitahuan masuk
   created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP

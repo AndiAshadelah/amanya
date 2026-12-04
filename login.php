@@ -22,8 +22,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $st->execute([$email]);
         $u = $st->fetch();
 
-        // Kata sandi disimpan apa adanya (sesuai permintaan), dibandingkan dengan hash_equals.
-        if (!$u || !hash_equals((string) $u['password'], $sandi)) {
+        // Akun tidak ada: tetap jalankan satu verifikasi palsu supaya waktu respons tidak membocorkan apakah email terdaftar.
+        if ($u) {
+            $cocok = sandi_cocok($sandi, (string) $u['password']);
+        } else {
+            password_verify($sandi, '$2y$10$8fdJ59bPKN6gaLGVPhRPlO0jVNfhFqCah0BXuPAfX2TpntGDywKUe');
+            $cocok = false;
+        }
+        if (!$cocok) {
             $_SESSION['gagal'] = ($_SESSION['gagal'] ?? 0) + 1;
             if ($_SESSION['gagal'] >= 5) {
                 $_SESSION['kunci_sampai'] = time() + 60;
@@ -34,8 +40,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             session_regenerate_id(true);
             unset($_SESSION['gagal'], $_SESSION['kunci_sampai']);
             $_SESSION['uid'] = (int) $u['id'];
+            // Akun dari versi lama masih berisi teks biasa: ubah jadi hash sekarang (kata sandinya tidak berubah).
+            if (!sandi_sudah_hash((string) $u['password']) || password_needs_rehash((string) $u['password'], PASSWORD_DEFAULT)) {
+                db()->prepare('UPDATE users SET password = ? WHERE id = ?')->execute([sandi_hash($sandi), $u['id']]);
+            }
             // Email pemberitahuan masuk (paling sering sekali per 30 menit per akun). Gagal kirim tidak menghalangi masuk.
-            if (surat_aktif()) {
+            if (surat_aktif() && MAIL_NOTIF_MASUK) {
                 $lama = $u['terakhir_email_login'] ? strtotime((string) $u['terakhir_email_login']) : 0;
                 if (time() - $lama > 1800 && surat_masuk($u)) {
                     db()->prepare('UPDATE users SET terakhir_email_login = NOW() WHERE id = ?')->execute([$u['id']]);
