@@ -298,3 +298,16 @@ function form_lapor(?array $tempat, array $opsi): string
 }
 
 require_once __DIR__ . '/surat.php';
+
+/** Tabel permintaan atur ulang kata sandi lewat admin (dipakai saat email belum aktif). Dibuat otomatis bila belum ada,
+ *  jadi database yang sudah berjalan tidak perlu diimpor ulang. */
+function permintaan_sandi_siap(PDO $pdo): void
+{
+    $pdo->exec('CREATE TABLE IF NOT EXISTS permintaan_sandi (
+        id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        user_id    INT UNSIGNED NOT NULL,
+        selesai    TINYINT(1) NOT NULL DEFAULT 0,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB');
+}
