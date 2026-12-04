@@ -16,6 +16,7 @@ $menuAdmin = [
     'berita'  => ['admin/berita.php',  'Berita',  'i-berita'],
     'tempat'  => ['admin/tempat.php',  'Tempat',  'i-tempat'],
     'laporan' => ['admin/laporan.php', 'Laporan', 'i-bendera'],
+    'sandi'   => ['admin/sandi.php',   'Kata sandi', 'i-kunci'],
     'situs'   => ['index.php',         'Lihat situs', 'i-beranda'],
 ];
 $daftarMenu = $areaAdmin ? $menuAdmin : $menu;
