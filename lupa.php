@@ -20,7 +20,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $_SESSION['lupa'][] = time();
 
-    if (filter_var($email, FILTER_VALIDATE_EMAIL) && surat_aktif()) {
+    if (filter_var($email, FILTER_VALIDATE_EMAIL) && !surat_aktif()) {
+        // Email belum aktif: catat permintaan supaya admin bisa membuatkan tautan atur ulang (admin/sandi.php)
+        $pdo = db();
+        permintaan_sandi_siap($pdo);
+        $st = $pdo->prepare('SELECT id FROM users WHERE email = ?');
+        $st->execute([$email]);
+        $uid = $st->fetchColumn();
+        if ($uid) {
+            $ada = $pdo->prepare('SELECT COUNT(*) FROM permintaan_sandi WHERE user_id = ? AND selesai = 0');
+            $ada->execute([$uid]);
+            if ((int) $ada->fetchColumn() === 0) {
+                $pdo->prepare('INSERT INTO permintaan_sandi (user_id) VALUES (?)')->execute([$uid]);
+            }
+        }
+    } elseif (filter_var($email, FILTER_VALIDATE_EMAIL) && surat_aktif()) {
         $pdo = db();
         $st  = $pdo->prepare('SELECT id, nama_lengkap, email FROM users WHERE email = ?');
         $st->execute([$email]);
@@ -47,8 +61,22 @@ require __DIR__ . '/includes/header.php';
 ?>
 <div class="kartu form-kartu">
   <h1>Lupa kata sandi</h1>
-  <?php if (!surat_aktif()): ?>
-    <div class="pesan" role="alert"><?= ikon('i-info') ?><p>Fitur email belum diaktifkan di situs ini, jadi tautan atur ulang tidak bisa dikirim. Hubungi admin situs untuk mengganti kata sandi Anda.</p></div>
+  <?php if (!surat_aktif() && $kirim): ?>
+    <div class="pesan"><?= ikon('i-info') ?><p>Jika email tersebut terdaftar, permintaan Anda sudah diteruskan ke admin. Admin akan menghubungi Anda dan memberi tautan untuk membuat kata sandi baru. Tautan berlaku 1 jam dan hanya bisa dipakai sekali.</p></div>
+    <p><a href="<?= e(url('login.php')) ?>"><?= ikon('i-kiri') ?> Kembali ke halaman masuk</a></p>
+  <?php elseif (!surat_aktif()): ?>
+    <p>Masukkan email akun Anda. Pengiriman email belum aktif di situs ini, jadi permintaan Anda akan diteruskan ke admin. Admin yang akan memberi tautan untuk membuat kata sandi baru. Kata sandi lama tidak pernah dikirim ke siapa pun.</p>
+    <form method="post" action="<?= e(url('lupa.php')) ?>" novalidate>
+      <?= csrf_field() ?>
+      <div class="isian">
+        <label for="email" class="suara">Email</label>
+        <input type="email" id="email" name="email" value="<?= e($email) ?>" autocomplete="email" required>
+      </div>
+      <div class="aksi-form">
+        <button type="submit" class="tombol"><?= ikon('i-surat') ?>Minta bantuan admin</button>
+        <a href="<?= e(url('login.php')) ?>">Kembali ke halaman masuk</a>
+      </div>
+    </form>
   <?php elseif ($kirim): ?>
     <div class="pesan"><?= ikon('i-surat') ?><p>Jika email tersebut terdaftar, kami sudah mengirim tautan untuk membuat kata sandi baru. Tautan berlaku 1 jam. Periksa juga folder spam.</p></div>
     <p><a href="<?= e(url('login.php')) ?>"><?= ikon('i-kiri') ?> Kembali ke halaman masuk</a></p>
