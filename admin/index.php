@@ -6,11 +6,13 @@ $areaAdmin  = true;
 $aktifAdmin = 'dasbor';
 
 $pdo = db();
+permintaan_sandi_siap($pdo);
 $hitung = fn(string $sql) => (int) $pdo->query($sql)->fetchColumn();
 $statistik = [
     ['i-tempat',  'Tempat',       $hitung('SELECT COUNT(*) FROM tempat'),                        'admin/tempat.php'],
     ['i-berita',  'Berita',       $hitung('SELECT COUNT(*) FROM berita'),                        'admin/berita.php'],
     ['i-bendera', 'Laporan baru', $hitung("SELECT COUNT(*) FROM laporan WHERE status = 'baru'"), 'admin/laporan.php'],
+    ['i-kunci',   'Permintaan sandi', $hitung('SELECT COUNT(*) FROM permintaan_sandi WHERE selesai = 0'), 'admin/sandi.php'],
     ['i-profil',  'Pengguna',     $hitung("SELECT COUNT(*) FROM users WHERE role = 'user'"),     ''],
 ];
 
